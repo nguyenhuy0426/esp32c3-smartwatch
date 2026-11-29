@@ -1,0 +1,10 @@
+{
+  "name": "ppg",
+  "version": "2.0.0",
+  "description": "Hardware-independent PPG signal processing: bandpass, autocorrelation heart rate, beat detection, SpO2, AGC.",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "flags": ["-Wall", "-Wextra"]
+  }
+}
