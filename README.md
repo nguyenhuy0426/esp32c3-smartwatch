@@ -16,9 +16,41 @@ heart rate at the wrist or finger, SpO₂ at the finger, fall detection, a 128×
 | **Signal processing** | `lib/ppg` is hardware-independent: Butterworth band-pass 0.7–4 Hz, fixed-point autocorrelation heart rate over a 12 s window with a signal-quality gate, ratio-of-ratios SpO₂, LED-current AGC and IMU motion rejection. |
 | **Fall detection** | Free fall (< 0.4 g) followed by an impact (> 2.5 g) within 500 ms. |
 | **Connectivity** | BLE (NimBLE) with LE Secure Connections passkey pairing shown on the OLED; Wi-Fi maintenance mode with OTA updates and automatic rollback; serial console over USB or BLE. Wi-Fi credentials live in NVS and the OTA password comes from an environment variable, never from the source. |
-| **Tests** | `pio test -e native`: 120 Unity test cases in `test_core`, `test_motion` and `test_ppg`, all passing on 2026-11-29. |
-| **Bench result** | One subject at rest (2026-10-05): finger HR 62–66 bpm vs. a manual count of 62–66 bpm; SpO₂ 99.3–99.7 % vs. a medical oximeter at 98–100 %. Wrist readings are less available and less accurate; see the table below. Raw logs are in `data/`. |
+| **Tests** | `pio test -e native`: 120 Unity test cases in `test_core`, `test_motion` and `test_ppg`, all passing on 2026-12-23 (host tests, no watch needed). |
+| **Bench result** | One subject at rest (2026-10-05): finger HR 62–66 bpm vs. a manual count of 62–66 bpm; SpO₂ 99.3–99.7 % vs. a medical oximeter at 98–100 %. Wrist readings are less available and less accurate; see the table below. The raw recordings are personal health data, so they are kept offline and are not in this repository. |
 | **History** | Started as a two-person project: the first two commits (04/2026) are by teammate huynhvante. The v2 firmware (FreeRTOS tasks, `lib/ppg`, `lib/watch_core`, BLE security, OTA) was written by Nguyen Nhat Huy (10/2026). |
+
+### Pins
+
+| Signal | GPIO | Connects to |
+|---|---|---|
+| I²C SDA | 8 | MAX30102, MPU6050, SSD1306 |
+| I²C SCL | 9 | MAX30102, MPU6050, SSD1306 |
+| BTN1 (active low) | 10 | Next page; hold 3 s to open BLE pairing |
+| BTN2 (active low) | 3 | Measuring site / start / confirm; hold 3 s for Wi-Fi maintenance mode |
+
+### Quick start
+
+Needs [PlatformIO](https://platformio.org/); the library versions are listed in `platformio.ini`.
+
+```bash
+git clone https://github.com/nguyenhuy0426/esp32c3-smartwatch.git
+cd esp32c3-smartwatch
+pio test -e native        # unit tests on the PC, no hardware
+pio run -t upload         # build and flash over USB
+pio device monitor        # serial console, type "help"
+```
+
+Set the Wi-Fi network and the OTA password from the watch's own console (`wifi`, `ota pass`); they are stored in the
+chip's NVS, never in the source. When uploading over Wi-Fi, pass the password in the `OTA_PASSWORD` environment variable.
+
+### Limits and privacy
+
+- Hobby and learning project, **not a medical device**. The bench result above comes from one healthy subject at rest.
+- SpO₂ is shown for the finger only; at the wrist the ratio was not repeatable enough.
+- Fall detection has unit tests but no recorded trial with real falls in this repository.
+- `tools/capture.py` writes recordings to `data/`, which Git ignores. Keep them private: they are health data.
+- This repository has no license file yet.
 
 The detailed documentation below is in Vietnamese.
 
@@ -110,6 +142,7 @@ src/comm/             BLE service + console BLE (Nordic UART), WiFi bảo trì /
 src/ui/ src/debug/   OLED (tự cấu hình lại); console (USB + BLE, xuất qua Log), chẩn đoán reset,
                       watchdog và safe mode (diag)
 test/                 Unity trên env native (120 test)
+data/                 bản ghi đo của bạn do capture.py tạo ra (Git bỏ qua, không đưa lên GitHub)
 tools/                capture.py, analyze.py, replay/ (chạy lib/ppg trên PC), ota_upload.py (hook upload WiFi)
 ```
 
@@ -212,7 +245,7 @@ BTN1 chuyển trang. Nút dùng ISR, chống dội 250 ms. Bấm ngắn có tác
 ## Build, test, flash
 
 ```bash
-pio test -e native                          # 118 unit test (lib/ppg + lib/watch_core)
+pio test -e native                          # 120 unit test (lib/ppg + lib/watch_core)
 pio run -e dfrobot_beetle_esp32c3 -t upload  # build + nạp
 pio device monitor -b 115200
 ```
@@ -263,11 +296,11 @@ ota pass <mật khẩu OTA, ít nhất 8 ký tự>
 
 ```bash
 export OTA_PASSWORD='<mật khẩu OTA>'     # đặt trong ~/.bashrc; đừng ghi vào project
-sudo ufw allow from 192.168.16.0/24 to any port 3233 proto tcp   # đồng hồ kết nối ngược về laptop ở cổng này
+sudo ufw allow from 192.168.1.0/24 to any port 3233 proto tcp   # đồng hồ kết nối ngược về laptop ở cổng này
 pipx install ble-serial                  # hoặc: python3 -m venv ~/.venvs/ble && ~/.venvs/ble/bin/pip install ble-serial
 ```
 
-Đổi `192.168.16.0/24` thành dải mạng LAN của bạn. `tools/ota_upload.py` cố định cổng 3233 cho `espota` và lấy mật khẩu từ biến `OTA_PASSWORD`.
+Đổi `192.168.1.0/24` thành dải mạng LAN của bạn. `tools/ota_upload.py` cố định cổng 3233 cho `espota` và lấy mật khẩu từ biến `OTA_PASSWORD`.
 
 ### Xem console qua BLE
 
