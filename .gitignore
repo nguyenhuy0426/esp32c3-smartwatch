@@ -3,3 +3,8 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Raw PPG / motion / SpO2 recordings of a person: health data, keep on the local machine only
+/data/
+*.log
+.env
